@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Detalle de Orden</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <a href="index.html">← Volver al tablero</a>
+    <h1 id="titulo-orden">Cargando...</h1>
+
+    <div id="subtareas"></div>
+
+    <h2>Historial de Eventos</h2>
+    <ul id="historial" style="list-style:none; padding:0;"></ul>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const ordenId = urlParams.get('id');
+    if (!ordenId) location.href = 'index.html';
+
+    async function cargarDetalle() {
+      try {
+        const res = await fetch(`/api/ordenes/${ordenId}`);
+        const orden = await res.json();
+
+        document.getElementById('titulo-orden').textContent = `Orden #${orden.id}: ${orden.titulo}`;
+
+        // Subtareas
+        const subtareasDiv = document.getElementById('subtareas');
+        subtareasDiv.innerHTML = orden.ordenAreas.map(oa => `
+          <div style="border:1px solid #ddd; margin:10px 0; padding:15px; border-radius:8px; background:#fff;">
+            <strong>${oa.area.nombre}</strong> 
+            <span class="estado ${oa.estado_parcial}">${oa.estado_parcial}</span>
+            <p>Responsable: ${oa.area.responsable} | Segundos acumulados: <strong>${oa.seg_acumulados}s</strong></p>
+            <div style="margin-top:10px;">
+              <button class="btn" onclick="cambiarEstado(${oa.areaId}, 'EN_PROGRESO')">Iniciar</button>
+              <button class="btn" onclick="cambiarEstado(${oa.areaId}, 'PENDIENTE')">Pausar</button>
+              <button class="btn" onclick="cambiarEstado(${oa.areaId}, 'COMPLETADA')">Completar</button>
+              <button class="btn" onclick="cambiarEstado(${oa.areaId}, 'CERRADA_SIN_SOLUCION')">Sin Solución</button>
+            </div>
+          </div>
+        `).join('');
+
+        // Historial
+        const histRes = await fetch(`/api/ordenes/${ordenId}/historial`);
+        const historial = await histRes.json();
+        const ul = document.getElementById('historial');
+        ul.innerHTML = historial.map(h => `
+          <li style="padding:8px 0; border-bottom:1px solid #eee;">
+            <strong>${new Date(h.timestamp).toLocaleString()}</strong> 
+            <em>(${h.actor})</em>: 
+            <strong>${h.evento}</strong> 
+            ${h.detalle ? `- ${h.detalle}` : ''}
+            <small style="color:#7f8c8d;">(Global: ${h.estado_global})</small>
+          </li>
+        `).join('');
+      } catch (error) {
+        alert('Error al cargar detalle');
+      }
+    }
+
+    async function cambiarEstado(areaId, estado) {
+      if (!confirm(`¿Cambiar a ${estado}?`)) return;
+      await fetch(`/api/ordenes/${ordenId}/areas/${areaId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ estado })
+      });
+      cargarDetalle();
+    }
+
+    cargarDetalle();
+    setInterval(cargarDetalle, 10000);
+  </script>
+</body>
+</html>

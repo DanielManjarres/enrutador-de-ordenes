@@ -1,0 +1,46 @@
+### 1. Crear orden (éxito)
+POST http://localhost:3000/api/ordenes
+Content-Type: application/json
+
+{
+  "titulo": "Prueba de estado",
+  "descripcion": "Paquete dañado",
+  "creador": "Mario",
+  "areas": [3]
+}
+
+### 2. Crear orden (error - faltan campos)
+POST http://localhost:3000/api/ordenes
+Content-Type: application/json
+
+{
+  "titulo": "Sin descripcion"
+}
+
+### 3. Listar todas las órdenes
+GET http://localhost:3000/api/ordenes
+
+### 4. Listar solo pendientes
+GET http://localhost:3000/api/ordenes?estado=PENDIENTE
+
+### 5. Detalle de orden (ID=1 del seed)
+GET http://localhost:3000/api/ordenes/1
+
+### 6. Asignar área nueva
+POST http://localhost:3000/api/ordenes/3/asignaciones
+Content-Type: application/json
+
+{
+  "areaId": 3
+}
+
+### 7. Cambiar estado a EN_PROGRESO (para ver tick)
+PATCH http://localhost:3000/api/ordenes/1/areas/1
+Content-Type: application/json
+
+{
+  "estado": "EN_PROGRESO"
+}
+
+### 8. Historial
+GET http://localhost:3000/api/ordenes/1/historial

@@ -1,0 +1,58 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Area {
+  id          Int         @id @default(autoincrement())
+  nombre      String      @unique
+  responsable String
+  contacto    String?
+  ordenAreas  OrdenArea[]
+
+  @@map("areas")
+}
+
+model Orden {
+  id            Int          @id @default(autoincrement())
+  titulo        String
+  descripcion   String
+  creador       String
+  estado_global String       @default("NUEVA")
+  creada_en     DateTime     @default(now())
+  ordenAreas    OrdenArea[]
+  historial     Historial[]
+
+  @@map("ordenes")
+}
+
+model OrdenArea {
+  id              Int      @id @default(autoincrement())
+  ordenId         Int
+  areaId          Int
+  estado_parcial  String   @default("NUEVA")
+  seg_acumulados  Int      @default(0)
+  asignada_en     DateTime @default(now())
+  orden           Orden    @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+  area            Area     @relation(fields: [areaId], references: [id])
+
+  @@unique([ordenId, areaId])
+  @@map("orden_area")
+}
+
+model Historial {
+  id            Int      @id @default(autoincrement())
+  ordenId       Int
+  evento        String
+  detalle       String?
+  estado_global String
+  timestamp     DateTime @default(now())
+  actor         String
+  orden         Orden    @relation(fields: [ordenId], references: [id], onDelete: Cascade)
+
+  @@map("historial")
+}

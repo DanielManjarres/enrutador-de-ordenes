@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Enrutador de Órdenes</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Enrutador de Órdenes Multiárea</h1>
+
+    <!-- KPIs -->
+    <div class="kpis">
+      <div class="kpi">
+        <h3 id="total">0</h3>
+        <p>Total Órdenes</p>
+      </div>
+      <div class="kpi">
+        <h3 id="completadas">0</h3>
+        <p>Completadas</p>
+      </div>
+      <div class="kpi">
+        <h3 id="pendientes">0</h3>
+        <p>Pendientes</p>
+      </div>
+      <div class="kpi">
+        <h3 id="sin-solucion">0</h3>
+        <p>Sin Solución</p>
+      </div>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filters">
+      <label for="filtro-estado">Filtrar por estado: </label>
+      <select id="filtro-estado">
+        <option value="">Todos</option>
+        <option value="NUEVA">Nuevas</option>
+        <option value="EN_PROGRESO">En Progreso</option>
+        <option value="COMPLETADA">Completadas</option>
+        <option value="PENDIENTE">Pendientes</option>
+        <option value="VENCIDA">Vencidas</option>
+      </select>
+    </div>
+
+    <!-- Tabla -->
+    <table id="tabla-ordenes">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Título</th>
+          <th>Estado Global</th>
+          <th>Áreas</th>
+          <th>Creada</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td colspan="6" class="loading">Cargando órdenes...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const API_URL = '/api/ordenes';
+    let ordenes = [];
+
+    // Cargar órdenes
+    async function cargarOrdenes() {
+      try {
+        const estado = document.getElementById('filtro-estado').value;
+        const url = estado ? `${API_URL}?estado=${estado}` : API_URL;
+        const res = await fetch(url);
+        ordenes = await res.json();
+
+        actualizarKPIs();
+        renderizarTabla();
+      } catch (error) {
+        document.querySelector('#tabla-ordenes tbody').innerHTML = 
+          `<tr><td colspan="6" style="color:red;">Error: ${error.message}</td></tr>`;
+      }
+    }
+
+    // Actualizar KPIs
+    function actualizarKPIs() {
+      const total = ordenes.length;
+      const completadas = ordenes.filter(o => o.estado_global === 'COMPLETADA').length;
+      const pendientes = ordenes.filter(o => o.estado_global === 'PENDIENTE').length;
+      const sinSolucion = ordenes.filter(o => o.ordenAreas.some(oa => oa.estado_parcial === 'CERRADA_SIN_SOLUCION')).length;
+
+      document.getElementById('total').textContent = total;
+      document.getElementById('completadas').textContent = completadas;
+      document.getElementById('pendientes').textContent = pendientes;
+      document.getElementById('sin-solucion').textContent = sinSolucion;
+    }
+
+    // Renderizar tabla
+    function renderizarTabla() {
+      const tbody = document.querySelector('#tabla-ordenes tbody');
+      if (ordenes.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="loading">No hay órdenes</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = ordenes.map(o => `
+        <tr>
+          <td>${o.id}</td>
+          <td>${o.titulo}</td>
+          <td><span class="estado ${o.estado_global}">${o.estado_global}</span></td>
+          <td>${o.ordenAreas.length}</td>
+          <td>${new Date(o.creada_en).toLocaleString()}</td>
+          <td>
+            <a href="detalle.html?id=${o.id}" class="btn">Ver Detalle</a>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Filtro
+    document.getElementById('filtro-estado').addEventListener('change', cargarOrdenes);
+
+    // Cargar inicial + cada 10s
+    cargarOrdenes();
+    setInterval(cargarOrdenes, 10000);
+  </script>
+</body>
+</html>
